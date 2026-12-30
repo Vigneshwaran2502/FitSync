@@ -1,68 +1,64 @@
-# FitSync 🏋️‍♂️
+# FitSync · Gym management
 
-## Overview
-FitSync is a premium, state-of-the-art gym management and membership platform. It provides a beautiful, modern interface for gym members to manage their subscriptions, track fitness progress, and request services like membership freezing. The platform also serves Administrators and Trainers to manage users, workouts, and facility attendance.
+FitSync connects three parts of a gym’s daily work. Administrators manage memberships, trainers plan sessions, and members record their progress. A React client calls an Express API backed by MongoDB.
 
-## Features
-* **Modern Aesthetic UI:** Built with React, TailwindCSS, and sleek micro-animations for a highly engaging user experience.
-* **Authentication & Authorization:** Secure JWT-based login with role-based access control (Members vs. Admin/Trainer).
-* **Membership Management:** Users can subscribe to tiers (Basic, Standard, Premium), renew plans, and request to freeze their accounts.
-* **Simulated Checkout:** A beautiful, fully custom "Simulated Razorpay" payment popup for easy testing and demonstrations.
-* **Workout & Progress Tracking:** Trainers can assign routines; members can log their fitness goals and metrics.
-* **GPS & QR Attendance:** Verify your daily gym session via rolling QR code or GPS geofence (Haversine formula).
-* **AI Coach:** Gemini-powered AI chatbot for fitness queries.
-* **REST API Backend:** A scalable Node.js/Express backend connected to MongoDB.
+[Member appointments](backend/routes/appointmentRoutes.js) · [API routes](backend/app.js) · [Client requests](frontend/src/api/axios.js)
 
-## Tech Stack
-* **Frontend:** React.js, Vite, Tailwind CSS, Motion (framer-motion), Recharts, React Hook Form, Zod.
-* **Backend:** Node.js, Express.js, MongoDB (Mongoose), JWT, node-cron.
-* **AI:** Google Gemini API.
+## Explore a training session
 
-## Project Structure
-The project is cleanly divided into two independent directories:
-* `/frontend` - React + Vite frontend application.
-* `/backend` - Node.js + Express backend server.
+| Role | What to try | What to check |
+| --- | --- | --- |
+| Admin | Set up a membership plan and assign a trainer. | The trainer can find the assigned member. |
+| Trainer | Choose exercises for that member and set availability. | The plan and available sessions match the intended member. |
+| Member | Review the plan, book a session and log progress. | The appointment and fitness metrics appear in the member dashboard. |
 
-## Prerequisites
-* Node.js (v18 or higher)
-* MongoDB (or a MongoDB Atlas connection string)
-* API Keys for Google Gemini (optional but required for AI features)
+The app also supports membership freeze requests, GPS and QR attendance, simulated checkout and an optional Gemini coach. Use test data when exploring checkout.
 
-## Environment Variables
-Create a `.env` file in the root directory (or in both `/backend` and `/frontend`). Use the provided `.env.example` as a template.
+## Run locally
 
-**Required Secrets:**
-* `MONGODB_URI`: Your MongoDB connection string.
-* `JWT_SECRET`: A secure random string for JWT signing.
-* `GEMINI_API_KEY`: For the AI Coach features.
+Use Node.js 22.12 or newer, npm and a running MongoDB instance. Open two terminals in the repository root.
 
-*Note: Never commit your `.env` files to version control.*
+### 1. Start the API
 
-## Local Development
+Create `backend/.env` before launching the server. Replace the signing secret with a unique local value.
 
-**1. Run the Backend**
-```bash
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/fitsync
+JWT_SECRET=replace-with-a-long-random-value
+PORT=5000
+```
+
+```sh
 cd backend
-npm install
+npm ci
 npm run dev
 ```
 
-**2. Run the Frontend**
-```bash
+Open [the health endpoint](http://localhost:5000/api/health). Look for `"status": "ok"` before starting the client.
+
+### 2. Start the client
+
+```sh
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-## Build
-To build the frontend for production:
-```bash
-cd frontend
-npm run build
-```
+Open the URL Vite prints, usually [localhost:5173](http://localhost:5173). The development proxy sends `/api` to port 5000. If the dashboard cannot load, check the health endpoint and the proxy target first.
 
-## API Structure
-The backend exposes a RESTful API under `/api`:
+### Optional integrations
+
+- Set `GEMINI_API_KEY` in the backend environment for the AI coach.
+- For Google sign-in, configure `GOOGLE_CLIENT_ID` on the server and `VITE_GOOGLE_CLIENT_ID` in `frontend/.env.local`.
+- Set `VITE_API_URL` when the client needs a different API address. Keep database credentials, signing secrets and provider keys out of client variables.
+
+## Production build
+
+Run `npm run build` from `frontend/`. Serve the resulting `dist/` files and route API traffic to the Node service. The development proxy only runs under Vite.
+
+## API reference
+
+The [Express application](backend/app.js) mounts these routes under `/api`.
 * `/api/auth` - Authentication & Registration
 * `/api/users` - User Management
 * `/api/memberships` - Membership Plans
@@ -77,12 +73,6 @@ The backend exposes a RESTful API under `/api`:
 * `/api/reports` - Admin Analytics
 * `/api/gemini` - AI Chat
 
-## User Roles
-* **Admin:** Full access to manage users, memberships, facility settings, and view reports.
-* **Trainer:** Can manage assigned members, create workout plans, and set availability.
-* **Member:** Can view their dashboard, log workouts, track progress, book trainers, and manage their subscription.
+## Scheduled tasks
 
-## Deployment Notes
-* **Frontend:** The `dist` folder generated by `npm run build` can be deployed to Vercel, Netlify, or Cloudflare Pages.
-* **Backend (Cloudflare Workers):** If deploying the Express backend to Cloudflare Workers, note that Cloudflare operates in a V8 isolate environment. You will need to adapt the standard Express server using a compatibility layer (like `itty-router` or Cloudflare's Express polyfills).
-* **Cron Jobs:** The backend currently uses `node-cron` for scheduling tasks (like checking expired subscriptions). In a serverless/Cloudflare environment, `node-cron` cannot run continuously. You must convert these tasks to **Cloudflare Cron Triggers** (`wrangler.toml` schedules) that invoke a specific API endpoint or worker handler.
+The backend uses `node-cron` for recurring work such as subscription expiry. A serverless deployment needs a separate scheduler.
